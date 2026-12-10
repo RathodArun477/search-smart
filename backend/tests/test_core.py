@@ -1,0 +1,44 @@
+import pytest
+from cases import CASES, VISIT_CASES
+from linear_scan import linear_search
+from trie import Trie
+
+IDS = [c[0] for c in CASES]
+
+def build(words):
+    t = Trie()
+    for w in words:
+        t.insert(w)
+    return t
+
+@pytest.mark.parametrize("name,words,prefix,limit,expected", CASES, ids=IDS)
+def test_linear(name, words, prefix, limit, expected):
+    assert linear_search(sorted(set(words)), prefix, limit) == expected
+
+@pytest.mark.parametrize("name,words,prefix,limit,expected", CASES, ids=IDS)
+def test_trie(name, words, prefix, limit, expected):
+    assert build(words).search(prefix, limit) == expected
+
+@pytest.mark.parametrize("name,words,prefix,limit,expected", CASES, ids=IDS)
+def test_both_match(name, words, prefix, limit, expected):
+    ws = sorted(set(words))
+    assert build(ws).search(prefix, limit) == linear_search(ws, prefix, limit)
+
+def test_duplicate_insert_changes_nothing():
+    t = build(["cat", "car"])
+    nodes, size = t.node_count(), t.size
+    t.insert("cat")
+    assert (t.node_count(), t.size) == (nodes, size)
+
+def test_node_count_shared_prefixes():
+    # c, a, t, r, and the t under r: shared prefixes are stored once
+    assert build(["cat", "car", "cart"]).node_count() == 5
+
+@pytest.mark.parametrize("words,prefix,expected", VISIT_CASES)
+def test_nodes_visited(words, prefix, expected):
+    assert build(words).nodes_visited(prefix) == expected
+
+def test_nodes_visited_does_not_grow_with_dictionary():
+    small = build(["dat"])
+    big = build([f"w{i}" for i in range(5000)] + ["dat"])
+    assert small.nodes_visited("dat") == big.nodes_visited("dat") == 3
