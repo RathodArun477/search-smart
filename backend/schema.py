@@ -24,6 +24,10 @@ class CompareResponse(BaseModel):
     sameResults: bool
 
 
+class HealthResponse(BaseModel):
+    status: str
+
+
 class StatsResponse(BaseModel):
     wordCount: int
     trieNodes: int

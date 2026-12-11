@@ -1,72 +1,54 @@
-
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI,Request, HTTPException, Query
-from typing import Literal
+from time import perf_counter
 
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from trie import Trie
 from load_words import load_words
-
+from routes import health_router, search_router
+from trie import Trie
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PRODUCTS_PATH = BASE_DIR / "data" / "products.json"
+ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
-    trie = Trie()
-
+    start = perf_counter()
     words = load_words(PRODUCTS_PATH)
 
+    trie = Trie()
     for word in words:
         trie.insert(word)
 
     app.state.trie = trie
     app.state.words = words
+    app.state.build_time_ms = round((perf_counter() - start) * 1000, 4)
 
-    print(f"Loaded {len(words)} products")
+    print(f"Loaded {len(words)} products in {app.state.build_time_ms} ms")
     print(f"Trie nodes: {trie.node_count()}")
 
     yield
 
-    # Shutdown
     app.state.trie = None
     app.state.words = None
+    app.state.build_time_ms = 0.0
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(title="SearchSmart API", lifespan=lifespan)
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-
-@app.get("/stats")
-def stats(request: Request):
-    trie = request.app.state.trie
-
-    return {
-        "words":trie.size,
-        "nodes":trie.node_count()
-    }
-
-
-@app.get("/suggest")
-def suggest(request: Request,q: str,
-            mode: Literal["linear","trie"] = "trie",
-            limit: int = Query(default=10, ge=1, le=50)):
-    trie = request.app.state.trie
-    q = q.strip().lower()
-
-    if not q:
-        raise HTTPException(
-            status_code = 400,
-            detail = "Search query cannot be empty"
-        )
-
-    return {
-        "list":trie.search(q,limit)
-    }
+app.include_router(health_router)
+app.include_router(search_router)
