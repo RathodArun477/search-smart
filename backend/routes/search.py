@@ -2,8 +2,8 @@ from time import perf_counter
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from linear_scan import linear_search
-from schema import ApproachResult, CompareResponse, Mode, SuggestResponse
+from core.linear_scan import linear_search
+from app.schema import ApproachResult, CompareResponse, Mode, SuggestResponse
 
 router = APIRouter(tags=["search"])
 
