@@ -5,11 +5,11 @@ from time import perf_counter
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from load_words import load_words
+from core.load_words import load_words
 from routes import health_router, search_router
-from trie import Trie
+from core.trie import Trie
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 PRODUCTS_PATH = BASE_DIR / "data" / "products.json"
 ALLOWED_ORIGINS = [
     "http://localhost:5173",

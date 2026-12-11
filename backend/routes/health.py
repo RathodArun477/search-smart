@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request
 
-from schema import HealthResponse, StatsResponse
+from app.schema import HealthResponse, StatsResponse
 
 router = APIRouter(tags=["system"])
 
