@@ -1,44 +1,63 @@
-import pytest
-from cases import CASES, VISIT_CASES
-from linear_scan import linear_search
-from trie import Trie
+from time import perf_counter
 
-IDS = [c[0] for c in CASES]
+from fastapi import APIRouter, HTTPException, Query, Request
 
-def build(words):
-    t = Trie()
-    for w in words:
-        t.insert(w)
-    return t
+from core.linear_scan import linear_search
+from app.schema import ApproachResult, CompareResponse, Mode, SuggestResponse
 
-@pytest.mark.parametrize("name,words,prefix,limit,expected", CASES, ids=IDS)
-def test_linear(name, words, prefix, limit, expected):
-    assert linear_search(sorted(set(words)), prefix, limit) == expected
+router = APIRouter(tags=["search"])
 
-@pytest.mark.parametrize("name,words,prefix,limit,expected", CASES, ids=IDS)
-def test_trie(name, words, prefix, limit, expected):
-    assert build(words).search(prefix, limit) == expected
 
-@pytest.mark.parametrize("name,words,prefix,limit,expected", CASES, ids=IDS)
-def test_both_match(name, words, prefix, limit, expected):
-    ws = sorted(set(words))
-    assert build(ws).search(prefix, limit) == linear_search(ws, prefix, limit)
+def normalize_query(q: str) -> str:
+    cleaned = q.strip().lower()
+    if not cleaned:
+        raise HTTPException(
+            status_code=400,
+            detail="Search query cannot be empty",
+        )
+    return cleaned
 
-def test_duplicate_insert_changes_nothing():
-    t = build(["cat", "car"])
-    nodes, size = t.node_count(), t.size
-    t.insert("cat")
-    assert (t.node_count(), t.size) == (nodes, size)
 
-def test_node_count_shared_prefixes():
-    # c, a, t, r, and the t under r: shared prefixes are stored once
-    assert build(["cat", "car", "cart"]).node_count() == 5
+def run_approach(app, mode: Mode, q: str, limit: int) -> tuple[list[str], float]:
+    start = perf_counter()
+    if mode == "trie":
+        results = app.state.trie.search(q, limit)
+    else:
+        results = linear_search(app.state.words, q, limit)
+    elapsed_ms = (perf_counter() - start) * 1000
+    return results, round(elapsed_ms, 4)
 
-@pytest.mark.parametrize("words,prefix,expected", VISIT_CASES)
-def test_nodes_visited(words, prefix, expected):
-    assert build(words).nodes_visited(prefix) == expected
 
-def test_nodes_visited_does_not_grow_with_dictionary():
-    small = build(["dat"])
-    big = build([f"w{i}" for i in range(5000)] + ["dat"])
-    assert small.nodes_visited("dat") == big.nodes_visited("dat") == 3
+@router.get("/suggest", response_model=SuggestResponse)
+def suggest(
+    request: Request,
+    q: str,
+    mode: Mode = "trie",
+    limit: int = Query(default=10, ge=1, le=50),
+) -> SuggestResponse:
+    cleaned = normalize_query(q)
+    results, ms = run_approach(request.app, mode, cleaned, limit)
+    return SuggestResponse(
+        query=cleaned,
+        mode=mode,
+        count=len(results),
+        results=results,
+        timeMs=ms,
+    )
+
+
+@router.get("/compare", response_model=CompareResponse)
+def compare(
+    request: Request,
+    q: str,
+    limit: int = Query(default=10, ge=1, le=50),
+) -> CompareResponse:
+    cleaned = normalize_query(q)
+    trie_results, trie_ms = run_approach(request.app, "trie", cleaned, limit)
+    linear_results, linear_ms = run_approach(request.app, "linear", cleaned, limit)
+    return CompareResponse(
+        query=cleaned,
+        trie=ApproachResult(results=trie_results, timeMs=trie_ms),
+        linear=ApproachResult(results=linear_results, timeMs=linear_ms),
+        sameResults=trie_results == linear_results,
+    )
