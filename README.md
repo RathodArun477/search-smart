@@ -26,7 +26,6 @@ SearchSmart/
 ├── data/               # 25,000-product dataset (products.json, catalog.json, prepare_data.py)
 ├── docs/screenshots/   # Storefront and benchmark UI screenshots
 ├── frontend/           # React + Vite pixel-art storefront & Benchmarks view
-├── main.py             # Root ASGI entrypoint for deployment (uvicorn main:app)
 ├── pyrightconfig.json
 └── pytest.ini
 ```
@@ -157,5 +156,5 @@ In production, FastAPI serves the built React app (`frontend/dist`) at `/` along
   ```
 * **Start Command:**
   ```bash
-  uvicorn main:app --host 0.0.0.0 --port $PORT
+  cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
   ```
