@@ -24,10 +24,24 @@ SearchSmart/
 │   └── requirements.txt
 ├── benchmark/          # Scaling benchmark runner and generated CSV/PNG/summary outputs
 ├── data/               # 25,000-product dataset (products.json, catalog.json, prepare_data.py)
+├── docs/screenshots/   # Storefront and benchmark UI screenshots
 ├── frontend/           # React + Vite pixel-art storefront & Benchmarks view
+├── main.py             # Root ASGI entrypoint for deployment (uvicorn main:app)
 ├── pyrightconfig.json
 └── pytest.ini
 ```
+
+## Screenshots
+
+### E-Commerce Storefront & Category Browsing
+![SearchSmart Storefront](docs/screenshots/storefront.png)
+
+### Live Autocomplete & Prefix Highlighting
+![Live Autocomplete](docs/screenshots/autocomplete.png)
+
+### Scaling Curve & Live Server Benchmark
+![Scaling Benchmark](docs/screenshots/benchmarks-scaling.png)
+![Live Server Benchmark](docs/screenshots/benchmarks-live.png)
 
 ## Prerequisites
 
@@ -130,3 +144,18 @@ Outputs are saved to `benchmark/results/results.csv` and `benchmark/results/char
 | `GET` | `/compare` | Side-by-side Trie vs. Linear Scan results, timings, and parity check |
 | `GET` | `/benchmark/scaling` | Precomputed scaling benchmark points from `benchmark/results/results.csv` |
 | `GET` | `/benchmark/live` | Live server latency and nodes-visited comparison |
+
+---
+
+## Deployment (Single Server)
+
+In production, FastAPI serves the built React app (`frontend/dist`) at `/` alongside all API routes:
+
+* **Build Command:**
+  ```bash
+  pip install -r backend/requirements.txt && cd frontend && npm install && npm run build
+  ```
+* **Start Command:**
+  ```bash
+  uvicorn main:app --host 0.0.0.0 --port $PORT
+  ```
