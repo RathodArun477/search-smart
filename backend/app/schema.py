@@ -1,14 +1,45 @@
 from typing import Literal
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 Mode = Literal["trie", "linear"]
+
+
+class ProductItem(BaseModel):
+    name: str
+    category: str
+    price: float
+    rating: float
+
+
+class CategoryInfo(BaseModel):
+    id: str
+    name: str
+    count: int
+
+
+class CategoriesResponse(BaseModel):
+    source: str
+    totalProducts: int
+    categories: list[CategoryInfo]
+    samplePrefixes: list[str]
+
+
+class ProductsResponse(BaseModel):
+    category: str
+    total: int
+    offset: int
+    limit: int
+    items: list[ProductItem]
 
 
 class SuggestResponse(BaseModel):
     query: str
     mode: Mode
+    category: str = "all"
     count: int
     results: list[str]
+    items: list[ProductItem] = Field(default_factory=list)
+    categoryCounts: dict[str, int] = Field(default_factory=dict)
     timeMs: float
 
 
@@ -19,9 +50,12 @@ class ApproachResult(BaseModel):
 
 class CompareResponse(BaseModel):
     query: str
+    category: str = "all"
     trie: ApproachResult
     linear: ApproachResult
     sameResults: bool
+    items: list[ProductItem] = Field(default_factory=list)
+    categoryCounts: dict[str, int] = Field(default_factory=dict)
 
 
 class HealthResponse(BaseModel):

@@ -1,7 +1,10 @@
 import { formatPrice, getPriceNumber } from "./ProductCard.jsx";
 
 export default function CartDrawer({ items, onRemove, onClear, onClose }) {
-  const total = items.reduce((sum, name) => sum + getPriceNumber(name), 0);
+  const total = items.reduce(
+    (sum, item) => sum + Number(item.price ?? getPriceNumber(item.name)),
+    0
+  );
 
   return (
     <div className="cart-backdrop" onClick={onClose} role="presentation">
@@ -24,22 +27,30 @@ export default function CartDrawer({ items, onRemove, onClear, onClose }) {
         ) : (
           <>
             <ul className="cart-items">
-              {items.map((name) => (
-                <li key={name} className="cart-item">
-                  <div className="cart-item-info">
-                    <span className="cart-item-name">{name}</span>
-                    <span className="cart-item-price">{formatPrice(getPriceNumber(name))}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="cart-remove-btn"
-                    onClick={() => onRemove(name)}
-                    aria-label={`Remove ${name}`}
-                  >
-                    ✕
-                  </button>
-                </li>
-              ))}
+              {items.map((item) => {
+                const price = item.price ?? getPriceNumber(item.name);
+                return (
+                  <li key={item.name} className="cart-item">
+                    <div className="cart-item-info">
+                      <span className="cart-item-name">{item.name}</span>
+                      <span className="cart-item-meta">
+                        {item.category && (
+                          <span className="cart-item-cat">{item.category}</span>
+                        )}
+                        <span className="cart-item-price">{formatPrice(price)}</span>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="cart-remove-btn"
+                      onClick={() => onRemove(item.name)}
+                      aria-label={`Remove ${item.name}`}
+                    >
+                      ✕
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
 
             <div className="cart-drawer-foot">

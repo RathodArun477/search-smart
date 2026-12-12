@@ -1,6 +1,19 @@
 const INK = "#0f1633";
 
 const SPRITES = {
+  all: {
+    art: [
+      ".oo..oo.",
+      ".oy..ob.",
+      ".oo..oo.",
+      "........",
+      ".oo..oo.",
+      ".og..op.",
+      ".oo..oo.",
+      "........",
+    ],
+    palette: { o: INK, y: "#ffec27", b: "#29adff", g: "#00e436", p: "#ff77a8" },
+  },
   kitchen: {
     art: [
       "..s..s..",
@@ -53,6 +66,58 @@ const SPRITES = {
     ],
     palette: { o: INK, h: "#ff004d" },
   },
+  fashion: {
+    art: [
+      ".oo..oo.",
+      "ooccccoo",
+      "occcccco",
+      ".occcco.",
+      ".occcco.",
+      ".occcco.",
+      ".occcco.",
+      ".oooooo.",
+    ],
+    palette: { o: INK, c: "#fff1e8" },
+  },
+  beauty: {
+    art: [
+      "...oo...",
+      "..oyyo..",
+      "...oo...",
+      "..oooo..",
+      ".oppppo.",
+      ".oppppo.",
+      ".oppppo.",
+      "..oooo..",
+    ],
+    palette: { o: INK, y: "#ffec27", p: "#fff1e8" },
+  },
+  grocery: {
+    art: [
+      "....gg..",
+      "...g....",
+      ".oorroo.",
+      "orrrrro.",
+      "orrrrro.",
+      "orrrrro.",
+      ".orrrro.",
+      "..oooo..",
+    ],
+    palette: { o: INK, r: "#ff004d", g: "#00e436" },
+  },
+  toys: {
+    art: [
+      "........",
+      ".oooooo.",
+      "occcccco",
+      "ocyccryo",
+      "occcccco",
+      "oo....oo",
+      "........",
+      "........",
+    ],
+    palette: { o: INK, c: "#fff1e8", y: "#ffec27", r: "#ff004d" },
+  },
   cart: {
     art: [
       "oo......",
@@ -69,7 +134,8 @@ const SPRITES = {
 };
 
 export function PixelSprite({ name, size = 64 }) {
-  const { art, palette } = SPRITES[name];
+  const sprite = SPRITES[name] || SPRITES.all;
+  const { art, palette } = sprite;
   return (
     <svg
       className="sprite"

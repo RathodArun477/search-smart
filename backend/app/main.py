@@ -5,12 +5,14 @@ from time import perf_counter
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from core.load_words import load_words
-from routes import benchmark_router, health_router, search_router
+from core.catalog import build_showcase, pick_sample_prefixes
+from core.load_words import load_catalog, load_words
 from core.trie import Trie
+from routes import benchmark_router, catalog_router, health_router, search_router
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 PRODUCTS_PATH = BASE_DIR / "data" / "products.json"
+CATALOG_PATH = BASE_DIR / "data" / "catalog.json"
 ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -21,16 +23,54 @@ ALLOWED_ORIGINS = [
 async def lifespan(app: FastAPI):
     start = perf_counter()
     words = load_words(PRODUCTS_PATH)
+    catalog = load_catalog(CATALOG_PATH)
 
     trie = Trie()
     for word in words:
         trie.insert(word)
 
+    build_time_ms = round((perf_counter() - start) * 1000, 4)
+
+    catalog_items = catalog.get("items", {})
+    raw_categories = catalog.get("categories", [])
+    category_words: dict[str, list[str]] = {}
+    category_tries: dict[str, Trie] = {}
+    category_lookup: dict[str, str] = {}
+
+    for cat in raw_categories:
+        name = cat["name"]
+        cat_id = cat["id"]
+        category_words[name] = []
+        category_tries[name] = Trie()
+        category_lookup[name.lower()] = name
+        category_lookup[cat_id.lower()] = name
+
+    for word in words:
+        cat_name = (catalog_items.get(word) or {}).get("category")
+        if cat_name and cat_name in category_tries:
+            category_words[cat_name].append(word)
+            category_tries[cat_name].insert(word)
+
+    categories = [
+        {"id": cat["id"], "name": cat["name"], "count": len(category_words[cat["name"]])}
+        for cat in raw_categories
+        if category_words.get(cat["name"])
+    ]
+    category_order = [c["name"] for c in categories]
+
     app.state.trie = trie
     app.state.words = words
-    app.state.build_time_ms = round((perf_counter() - start) * 1000, 4)
+    app.state.build_time_ms = build_time_ms
+    app.state.catalog_items = catalog_items
+    app.state.catalog_source = catalog.get("source", "")
+    app.state.categories = categories
+    app.state.category_lookup = category_lookup
+    app.state.category_words = category_words
+    app.state.category_tries = category_tries
+    app.state.showcase_products = build_showcase(category_order, category_words)
+    app.state.sample_prefixes = pick_sample_prefixes(words)
 
-    print(f"Loaded {len(words)} products in {app.state.build_time_ms} ms")
+    print(f"Loaded {len(words)} products across {len(categories)} categories in {build_time_ms} ms")
     print(f"Trie nodes: {trie.node_count()}")
 
     yield
@@ -38,6 +78,14 @@ async def lifespan(app: FastAPI):
     app.state.trie = None
     app.state.words = None
     app.state.build_time_ms = 0.0
+    app.state.catalog_items = {}
+    app.state.catalog_source = ""
+    app.state.categories = []
+    app.state.category_lookup = {}
+    app.state.category_words = {}
+    app.state.category_tries = {}
+    app.state.showcase_products = []
+    app.state.sample_prefixes = []
 
 
 app = FastAPI(title="SearchSmart API", lifespan=lifespan)
@@ -52,4 +100,5 @@ app.add_middleware(
 
 app.include_router(health_router)
 app.include_router(search_router)
+app.include_router(catalog_router)
 app.include_router(benchmark_router)

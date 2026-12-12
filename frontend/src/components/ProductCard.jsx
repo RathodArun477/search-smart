@@ -1,17 +1,22 @@
 import { PixelSprite } from "./PixelSprite.jsx";
 
-function getCategoryInfo(name) {
-  const n = name.toLowerCase();
-  if (/(coffee|espresso|air fryer|blender|toaster|kettle|cooker|vacuum|purifier|filter|skillet|knife|mug|thermostat)/.test(n)) {
-    return { label: "Home & Kitchen", sprite: "kitchen", tone: "tone-amber" };
-  }
-  if (/(shoes|sneakers|hoodie|jacket|backpack|duffel|yoga|bottle|tennis|helmet|fitness|cap|socks|watch|gloves|poles)/.test(n)) {
-    return { label: "Apparel & Sports", sprite: "sport", tone: "tone-green" };
-  }
-  if (/(notebook|pen|lamp|monitor arm|cable|card reader|drawing|ring light|shredder|sleeve|wrist|organizer|whiteboard)/.test(n)) {
-    return { label: "Office", sprite: "office", tone: "tone-pink" };
-  }
-  return { label: "Electronics", sprite: "tech", tone: "tone-blue" };
+const CATEGORY_STYLE = {
+  "Electronics": { label: "Electronics", sprite: "tech", tone: "tone-blue" },
+  "Home & Kitchen": { label: "Home & Kitchen", sprite: "kitchen", tone: "tone-amber" },
+  "Apparel & Fashion": { label: "Apparel & Fashion", sprite: "fashion", tone: "tone-pink" },
+  "Beauty & Personal Care": { label: "Beauty & Care", sprite: "beauty", tone: "tone-lilac" },
+  "Grocery & Gourmet": { label: "Grocery & Gourmet", sprite: "grocery", tone: "tone-green" },
+  "Sports & Outdoors": { label: "Sports & Outdoors", sprite: "sport", tone: "tone-blue" },
+  "Office & Books": { label: "Office & Books", sprite: "office", tone: "tone-pink" },
+  "Toys & Baby Care": { label: "Toys & Baby Care", sprite: "toys", tone: "tone-amber" },
+};
+
+export function getCategoryStyle(category) {
+  return CATEGORY_STYLE[category] || {
+    label: category || "General",
+    sprite: "all",
+    tone: "tone-blue",
+  };
 }
 
 export function getPriceNumber(name) {
@@ -19,13 +24,13 @@ export function getPriceNumber(name) {
   for (let i = 0; i < name.length; i += 1) {
     hash = (hash * 31 + name.charCodeAt(i)) % 10000;
   }
-  const dollars = 19 + (hash % 280);
-  const cents = hash % 2 === 0 ? 0.99 : 0;
+  const dollars = 12 + (hash % 140);
+  const cents = hash % 2 === 0 ? 0.99 : 0.49;
   return dollars + cents;
 }
 
 export function formatPrice(amount) {
-  return `$${amount.toFixed(2)}`;
+  return `$${Number(amount).toFixed(2)}`;
 }
 
 function getDeterministicRating(name) {
@@ -33,7 +38,7 @@ function getDeterministicRating(name) {
   for (let i = 0; i < name.length; i += 1) {
     hash = (hash * 17 + name.charCodeAt(i)) % 100;
   }
-  return (4.1 + (hash % 9) * 0.1).toFixed(1);
+  return (4.0 + (hash % 10) * 0.1).toFixed(1);
 }
 
 export function HighlightedText({ text, prefix }) {
@@ -48,16 +53,24 @@ export function HighlightedText({ text, prefix }) {
   );
 }
 
-export default function ProductCard({ name, highlightPrefix, onAddToCart, inCart }) {
-  const category = getCategoryInfo(name);
-  const price = formatPrice(getPriceNumber(name));
-  const rating = getDeterministicRating(name);
+export default function ProductCard({
+  name,
+  category,
+  price,
+  rating,
+  highlightPrefix,
+  onAddToCart,
+  inCart,
+}) {
+  const catStyle = getCategoryStyle(category);
+  const resolvedPrice = price ?? getPriceNumber(name);
+  const resolvedRating = rating != null ? Number(rating).toFixed(1) : getDeterministicRating(name);
 
   return (
     <article className="product-card">
-      <div className={`product-thumb ${category.tone}`}>
-        <PixelSprite name={category.sprite} size={64} />
-        <span className="category-tag">{category.label}</span>
+      <div className={`product-thumb ${catStyle.tone}`}>
+        <PixelSprite name={catStyle.sprite} size={64} />
+        <span className="category-tag">{catStyle.label}</span>
       </div>
 
       <div className="product-body">
@@ -65,13 +78,13 @@ export default function ProductCard({ name, highlightPrefix, onAddToCart, inCart
           <HighlightedText text={name} prefix={highlightPrefix} />
         </h3>
         <div className="product-meta">
-          <span className="product-price">{price}</span>
-          <span className="product-rating">★ {rating}</span>
+          <span className="product-price">{formatPrice(resolvedPrice)}</span>
+          <span className="product-rating">★ {resolvedRating}</span>
         </div>
         <button
           type="button"
           className={`cart-btn ${inCart ? "added" : ""}`}
-          onClick={() => onAddToCart(name)}
+          onClick={() => onAddToCart({ name, category: catStyle.label, price: resolvedPrice })}
         >
           {inCart ? "✓ Added" : "Add to cart"}
         </button>

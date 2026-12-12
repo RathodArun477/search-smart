@@ -100,3 +100,48 @@ def test_benchmark_scaling_and_live():
     for row in live_body["results"]:
         assert row["linearNodesVisited"] == live_body["wordCount"]
         assert row["trieNodesVisited"] <= len(row["prefix"])
+
+
+def test_categories_and_products():
+    (cats_status, _, cats_body), (all_status, _, all_body), (elec_status, _, elec_body) = _run_requests([
+        ("/categories", b"", []),
+        ("/products", b"category=all&limit=8", []),
+        ("/products", b"category=Electronics&limit=6", []),
+    ])
+    assert cats_status == 200
+    assert cats_body["totalProducts"] == 25000
+    assert len(cats_body["categories"]) == 8
+    assert sum(c["count"] for c in cats_body["categories"]) == 25000
+    assert len(cats_body["samplePrefixes"]) >= 3
+
+    assert all_status == 200
+    assert all_body["category"] == "all"
+    assert all_body["total"] == 25000
+    assert len(all_body["items"]) == 8
+
+    assert elec_status == 200
+    assert elec_body["category"] == "Electronics"
+    assert len(elec_body["items"]) == 6
+    assert all(item["category"] == "Electronics" for item in elec_body["items"])
+    assert all(not any(ch.isdigit() for ch in item["name"]) for item in elec_body["items"])
+
+
+def test_category_filtered_search_and_no_numbers():
+    (cmp_status, _, cmp_body), (sug_status, _, sug_body), (bad_status, _, bad_body) = _run_requests([
+        ("/compare", b"q=wi&category=Electronics&limit=5", []),
+        ("/suggest", b"q=or&mode=trie&category=grocery_gourmet&limit=5", []),
+        ("/products", b"category=nonexistent", []),
+    ])
+    assert cmp_status == 200
+    assert cmp_body["category"] == "Electronics"
+    assert cmp_body["sameResults"] is True
+    assert len(cmp_body["items"]) == len(cmp_body["trie"]["results"])
+    assert all(item["category"] == "Electronics" for item in cmp_body["items"])
+    assert all(not any(ch.isdigit() for ch in item["name"]) for item in cmp_body["items"])
+
+    assert sug_status == 200
+    assert sug_body["category"] == "Grocery & Gourmet"
+    assert all(item["category"] == "Grocery & Gourmet" for item in sug_body["items"])
+
+    assert bad_status == 400
+    assert "Unknown category" in bad_body["detail"]

@@ -99,5 +99,9 @@ Outputs are saved to `benchmark/results/results.csv` and `benchmark/results/char
 |---|---|---|
 | `GET` | `/health` | Health check (`{"status": "ok"}`) |
 | `GET` | `/stats` | Dictionary word count, Trie node count, and startup build time |
-| `GET` | `/suggest` | Prefix suggestions (`?q=...&mode=trie\|linear&limit=10`) |
+| `GET` | `/categories` | E-commerce category counts and verified sample prefixes |
+| `GET` | `/products` | Paginated catalog browsing by category (`?category=all&offset=0&limit=12`) |
+| `GET` | `/suggest` | Prefix suggestions (`?q=...&mode=trie\|linear&category=all&limit=10`) |
 | `GET` | `/compare` | Side-by-side Trie vs. Linear Scan results, timings, and parity check |
+| `GET` | `/benchmark/scaling` | Precomputed scaling benchmark points from `benchmark/results/results.csv` |
+| `GET` | `/benchmark/live` | Live server latency and nodes-visited comparison |

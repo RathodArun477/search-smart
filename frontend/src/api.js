@@ -13,13 +13,35 @@ export function fetchStats(signal) {
   return requestJson("/stats", signal);
 }
 
-export function fetchSuggest(q, mode, limit, signal) {
-  const params = new URLSearchParams({ q, mode, limit: String(limit) });
+export function fetchCategories(signal) {
+  return requestJson("/categories", signal);
+}
+
+export function fetchProducts({ category = "all", offset = 0, limit = 12 }, signal) {
+  const params = new URLSearchParams({
+    category,
+    offset: String(offset),
+    limit: String(limit),
+  });
+  return requestJson(`/products?${params.toString()}`, signal);
+}
+
+export function fetchSuggest(q, mode, limit, category = "all", signal) {
+  const params = new URLSearchParams({
+    q,
+    mode,
+    limit: String(limit),
+    category,
+  });
   return requestJson(`/suggest?${params.toString()}`, signal);
 }
 
-export function fetchCompare(q, limit, signal) {
-  const params = new URLSearchParams({ q, limit: String(limit) });
+export function fetchCompare(q, limit, category = "all", signal) {
+  const params = new URLSearchParams({
+    q,
+    limit: String(limit),
+    category,
+  });
   return requestJson(`/compare?${params.toString()}`, signal);
 }
 

@@ -28,7 +28,7 @@ from backend.core.linear_scan import linear_search  # noqa: E402
 from backend.core.load_words import load_words  # noqa: E402
 from backend.core.trie import Trie  # noqa: E402
 
-SIZES = (100, 500, 1_000, 5_000, 10_000)
+SIZES = (100, 500, 1_000, 5_000, 10_000, 25_000)
 PREFIXES = ("s", "co", "con", "comp", "zxqv")
 LIMITS = (10, None)
 LARGE_SIZE = 100_000
