@@ -4,6 +4,7 @@ from time import perf_counter
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from core.catalog import build_showcase, pick_sample_prefixes
 from core.load_words import load_catalog, load_words
@@ -13,6 +14,7 @@ from routes import benchmark_router, catalog_router, health_router, search_route
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 PRODUCTS_PATH = BASE_DIR / "data" / "products.json"
 CATALOG_PATH = BASE_DIR / "data" / "catalog.json"
+FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
 ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -102,3 +104,6 @@ app.include_router(health_router)
 app.include_router(search_router)
 app.include_router(catalog_router)
 app.include_router(benchmark_router)
+
+if FRONTEND_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
