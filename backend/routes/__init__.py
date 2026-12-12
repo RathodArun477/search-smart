@@ -1,4 +1,5 @@
-from routes.health import router as health_router
-from routes.search import router as search_router
+from .benchmark import router as benchmark_router
+from .health import router as health_router
+from .search import router as search_router
 
-__all__ = ["health_router", "search_router"]
+__all__ = ["benchmark_router", "health_router", "search_router"]

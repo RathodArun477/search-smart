@@ -82,3 +82,21 @@ def test_empty_query_returns_400():
     ])[0]
     assert status == 400
     assert body["detail"] == "Search query cannot be empty"
+
+
+def test_benchmark_scaling_and_live():
+    (scaling_status, _, scaling_body), (live_status, _, live_body) = _run_requests([
+        ("/benchmark/scaling", b"", []),
+        ("/benchmark/live", b"", []),
+    ])
+    assert scaling_status == 200
+    assert len(scaling_body["sizes"]) > 0
+    assert len(scaling_body["prefixes"]) > 0
+    assert len(scaling_body["points"]) > 0
+
+    assert live_status == 200
+    assert live_body["wordCount"] > 0
+    assert len(live_body["results"]) == 5
+    for row in live_body["results"]:
+        assert row["linearNodesVisited"] == live_body["wordCount"]
+        assert row["trieNodesVisited"] <= len(row["prefix"])

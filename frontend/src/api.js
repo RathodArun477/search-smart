@@ -22,3 +22,11 @@ export function fetchCompare(q, limit, signal) {
   const params = new URLSearchParams({ q, limit: String(limit) });
   return requestJson(`/compare?${params.toString()}`, signal);
 }
+
+export function fetchBenchmarkScaling(signal) {
+  return requestJson("/benchmark/scaling", signal);
+}
+
+export function fetchBenchmarkLive(signal) {
+  return requestJson("/benchmark/live", signal);
+}

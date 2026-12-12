@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from core.load_words import load_words
-from routes import health_router, search_router
+from routes import benchmark_router, health_router, search_router
 from core.trie import Trie
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -52,3 +52,4 @@ app.add_middleware(
 
 app.include_router(health_router)
 app.include_router(search_router)
+app.include_router(benchmark_router)
