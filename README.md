@@ -1,6 +1,16 @@
 # SearchSmart
 
-Prefix autocomplete engine and comparison tool built with **FastAPI**, **React (Vite)**, and a custom **Trie** vs. **Linear Scan** implementation in Python.
+An e-commerce prefix autocomplete engine and live algorithm comparator built with **FastAPI**, **React (Vite)**, and a custom **Trie** vs. **Linear Scan** implementation in Python.
+
+SearchSmart indexes **25,000 products** across categories in memory at startup, proves identical output parity between Trie and linear scan, and visualizes the $O(L)$ vs. $O(N)$ latency gap both in the storefront UI and in offline scaling benchmarks.
+
+## Approach & Complexity
+
+| Metric | Trie (`Trie`) | Linear Scan (`LinearScan`) |
+|---|---|---|
+| **Lookup Time** | $O(L + K)$ — walk prefix of length $L$, DFS until `limit` results | $O(N \cdot L + m \log m)$ — scan all $N$ words, sort matches |
+| **Nodes / Words Visited** | $\le L$ on prefix walk (independent of $N$) | Always $N$ (must inspect every word) |
+| **Space** | $O(\text{total characters across shared prefixes})$ | $O(N)$ strings |
 
 ## Project Structure
 
@@ -8,13 +18,14 @@ Prefix autocomplete engine and comparison tool built with **FastAPI**, **React (
 SearchSmart/
 ├── backend/
 │   ├── app/            # FastAPI entrypoint (main.py) and Pydantic schemas
-│   ├── core/           # Trie, LinearScan, and dataset loader
-│   ├── routes/         # /health, /stats, /suggest, /compare endpoints
-│   ├── tests/          # Core algorithm and API tests
+│   ├── core/           # Trie, LinearScan, catalog helpers, and dataset loader
+│   ├── routes/         # /health, /stats, /categories, /products, /suggest, /compare, /benchmark
+│   ├── tests/          # Core algorithm and API tests (49 tests)
 │   └── requirements.txt
-├── benchmark/          # Scaling benchmark runner and generated CSV/PNG outputs
-├── data/               # Product/word dataset (products.json)
-├── frontend/           # React + Vite UI
+├── benchmark/          # Scaling benchmark runner and generated CSV/PNG/summary outputs
+├── data/               # 25,000-product dataset (products.json, catalog.json, prepare_data.py)
+├── frontend/           # React + Vite pixel-art storefront & Benchmarks view
+├── pyrightconfig.json
 └── pytest.ini
 ```
 
@@ -90,6 +101,20 @@ python benchmark/run.py --quick
 python benchmark/run.py
 ```
 Outputs are saved to `benchmark/results/results.csv` and `benchmark/results/chart.png`.
+
+---
+
+## Benchmark Results
+
+> Measured on 25,000 e-commerce products (`limit=10`, prefix `s`). See [benchmark/results/summary.md](benchmark/results/summary.md) for full details.
+
+| Size | Trie (µs) | Linear (µs) | Speed-up | Build (ms) | Memory vs. List |
+|---:|---:|---:|---:|---:|---:|
+| 1,000 | 112.345 | 30.149 | 0.27x | 12.411 | 91.93x |
+| 10,000 | 97.468 | 453.223 | 4.65x | 149.408 | 83.43x |
+| 25,000 | 122.579 | 1191.426 | **9.72x** | 421.717 | 78.30x |
+
+![SearchSmart Scaling Chart](benchmark/results/chart.png)
 
 ---
 
