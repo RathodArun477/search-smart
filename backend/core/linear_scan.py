@@ -1,14 +1,26 @@
-def linear_search(words, prefix, limit=10):
+from typing import Literal
+
+SortOrder = Literal["alpha", "freq"]
+
+
+def linear_search(
+    words,
+    prefix: str,
+    limit: int | None = 10,
+    sort: SortOrder = "alpha",
+    freqs: dict[str, int] | None = None,
+):
     """Function form of the same algorithm, for tests/benchmarks that pass a plain list.
 
-    Returns up to `limit` alphabetical, distinct words starting with `prefix`
-    (limit=None returns all). Scans every word; no early exit.
+    Returns up to `limit` distinct words starting with `prefix`
+    (limit=None returns all), ordered alphabetically or by frequency.
     """
-    matches = set()
-    for word in words:                 # visits all n words
-        if word.startswith(prefix):    # compares up to L characters
-            matches.add(word)
-    result = sorted(matches)
+    matches = {word for word in words if word.startswith(prefix)}
+    if sort == "freq":
+        freq_map = freqs or {}
+        result = sorted(matches, key=lambda w: (-freq_map.get(w, 1), w))
+    else:
+        result = sorted(matches)
     return result if limit is None else result[:limit]
 
 
@@ -40,10 +52,15 @@ class LinearScan:
         """Words examined per query. Always all n, because there is no shortcut."""
         return self.size
 
-    def search(self, prefix: str, limit: int | None = 10) -> list[str]:
-        """Alphabetical results, identical to Trie.search.
+    def search(
+        self,
+        prefix: str,
+        limit: int | None = 10,
+        sort: SortOrder = "alpha",
+    ) -> list[str]:
+        """Return matching words, identical to Trie.search.
 
         Cannot stop early: it must look at every word before it knows
-        which ones come first alphabetically.
+        which ones rank highest.
         """
-        return linear_search(self._words, prefix, limit)
+        return linear_search(self._words, prefix, limit, sort=sort, freqs=self._freq)

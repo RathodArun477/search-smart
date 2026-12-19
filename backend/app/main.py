@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from core.catalog import build_showcase, pick_sample_prefixes
+from core.catalog import build_showcase, fallback_rating, pick_sample_prefixes
 from core.load_words import load_catalog, load_words
 from core.trie import Trie
 from routes import benchmark_router, catalog_router, health_router, search_router
@@ -27,13 +27,19 @@ async def lifespan(app: FastAPI):
     words = load_words(PRODUCTS_PATH)
     catalog = load_catalog(CATALOG_PATH)
 
+    catalog_items = catalog.get("items", {})
+    freqs: dict[str, int] = {}
+
     trie = Trie()
     for word in words:
-        trie.insert(word)
+        meta = catalog_items.get(word) or {}
+        rating = float(meta["rating"]) if meta.get("rating") is not None else fallback_rating(word)
+        weight = max(1, round(rating * 10))
+        freqs[word] = weight
+        trie.insert(word, freq=weight)
 
     build_time_ms = round((perf_counter() - start) * 1000, 4)
 
-    catalog_items = catalog.get("items", {})
     raw_categories = catalog.get("categories", [])
     category_words: dict[str, list[str]] = {}
     category_tries: dict[str, Trie] = {}
@@ -51,7 +57,7 @@ async def lifespan(app: FastAPI):
         cat_name = (catalog_items.get(word) or {}).get("category")
         if cat_name and cat_name in category_tries:
             category_words[cat_name].append(word)
-            category_tries[cat_name].insert(word)
+            category_tries[cat_name].insert(word, freq=freqs[word])
 
     categories = [
         {"id": cat["id"], "name": cat["name"], "count": len(category_words[cat["name"]])}
@@ -62,6 +68,7 @@ async def lifespan(app: FastAPI):
 
     app.state.trie = trie
     app.state.words = words
+    app.state.freqs = freqs
     app.state.build_time_ms = build_time_ms
     app.state.catalog_items = catalog_items
     app.state.catalog_source = catalog.get("source", "")
@@ -79,6 +86,7 @@ async def lifespan(app: FastAPI):
 
     app.state.trie = None
     app.state.words = None
+    app.state.freqs = {}
     app.state.build_time_ms = 0.0
     app.state.catalog_items = {}
     app.state.catalog_source = ""

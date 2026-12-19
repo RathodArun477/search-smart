@@ -1,6 +1,6 @@
 import pytest
 from cases import CASES, VISIT_CASES
-from core.linear_scan import linear_search
+from core.linear_scan import LinearScan, linear_search
 from core.trie import Trie
 
 IDS = [c[0] for c in CASES]
@@ -42,3 +42,21 @@ def test_nodes_visited_does_not_grow_with_dictionary():
     small = build(["dat"])
     big = build([f"w{i}" for i in range(5000)] + ["dat"])
     assert small.nodes_visited("dat") == big.nodes_visited("dat") == 3
+
+
+def test_frequency_ranking_and_parity():
+    items = [("cat", 2), ("car", 10), ("cart", 10), ("cap", 5)]
+    trie = Trie()
+    scan = LinearScan()
+    for word, freq in items:
+        trie.insert(word, freq=freq)
+        scan.insert(word, freq=freq)
+
+    # Top 3 by frequency (10 ties broken alphabetically: car before cart)
+    expected = ["car", "cart", "cap"]
+    assert trie.search("ca", limit=3, sort="freq") == expected
+    assert scan.search("ca", limit=3, sort="freq") == expected
+
+    # Default alphabetical order remains unchanged
+    assert trie.search("ca", limit=3) == ["cap", "car", "cart"]
+    assert scan.search("ca", limit=3) == ["cap", "car", "cart"]

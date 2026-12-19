@@ -2,6 +2,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Mode = Literal["trie", "linear"]
+SortOrder = Literal["alpha", "freq"]
 
 
 class ProductItem(BaseModel):
@@ -35,6 +36,7 @@ class ProductsResponse(BaseModel):
 class SuggestResponse(BaseModel):
     query: str
     mode: Mode
+    sort: SortOrder = "alpha"
     category: str = "all"
     count: int
     results: list[str]
@@ -50,6 +52,7 @@ class ApproachResult(BaseModel):
 
 class CompareResponse(BaseModel):
     query: str
+    sort: SortOrder = "alpha"
     category: str = "all"
     trie: ApproachResult
     linear: ApproachResult

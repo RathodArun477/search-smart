@@ -2,7 +2,7 @@ from time import perf_counter
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from app.schema import ApproachResult, CompareResponse, Mode, SuggestResponse
+from app.schema import ApproachResult, CompareResponse, Mode, SortOrder, SuggestResponse
 from core.catalog import build_product_items, resolve_category
 from core.linear_scan import linear_search
 
@@ -19,12 +19,20 @@ def normalize_query(q: str) -> str:
     return cleaned
 
 
-def run_approach(trie, words: list[str], mode: Mode, q: str, limit: int) -> tuple[list[str], float]:
+def run_approach(
+    trie,
+    words: list[str],
+    freqs: dict[str, int],
+    mode: Mode,
+    q: str,
+    limit: int,
+    sort: SortOrder = "alpha",
+) -> tuple[list[str], float]:
     start = perf_counter()
     if mode == "trie":
-        results = trie.search(q, limit)
+        results = trie.search(q, limit, sort=sort)
     else:
-        results = linear_search(words, q, limit)
+        results = linear_search(words, q, limit, sort=sort, freqs=freqs)
     elapsed_ms = (perf_counter() - start) * 1000
     return results, round(elapsed_ms, 4)
 
@@ -34,16 +42,18 @@ def suggest(
     request: Request,
     q: str,
     mode: Mode = "trie",
+    sort: SortOrder = "alpha",
     category: str = "all",
     limit: int = Query(default=10, ge=1, le=50),
 ) -> SuggestResponse:
     cleaned = normalize_query(q)
     canonical_cat, trie, words = resolve_category(request.app, category)
-    results, ms = run_approach(trie, words, mode, cleaned, limit)
+    results, ms = run_approach(trie, words, request.app.state.freqs, mode, cleaned, limit, sort=sort)
     items, category_counts = build_product_items(request.app.state.catalog_items, results)
     return SuggestResponse(
         query=cleaned,
         mode=mode,
+        sort=sort,
         category=canonical_cat,
         count=len(results),
         results=results,
@@ -57,16 +67,19 @@ def suggest(
 def compare(
     request: Request,
     q: str,
+    sort: SortOrder = "alpha",
     category: str = "all",
     limit: int = Query(default=10, ge=1, le=50),
 ) -> CompareResponse:
     cleaned = normalize_query(q)
     canonical_cat, trie, words = resolve_category(request.app, category)
-    trie_results, trie_ms = run_approach(trie, words, "trie", cleaned, limit)
-    linear_results, linear_ms = run_approach(trie, words, "linear", cleaned, limit)
+    freqs = request.app.state.freqs
+    trie_results, trie_ms = run_approach(trie, words, freqs, "trie", cleaned, limit, sort=sort)
+    linear_results, linear_ms = run_approach(trie, words, freqs, "linear", cleaned, limit, sort=sort)
     items, category_counts = build_product_items(request.app.state.catalog_items, trie_results)
     return CompareResponse(
         query=cleaned,
+        sort=sort,
         category=canonical_cat,
         trie=ApproachResult(results=trie_results, timeMs=trie_ms),
         linear=ApproachResult(results=linear_results, timeMs=linear_ms),

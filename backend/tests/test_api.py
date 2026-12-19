@@ -145,3 +145,19 @@ def test_category_filtered_search_and_no_numbers():
 
     assert bad_status == 400
     assert "Unknown category" in bad_body["detail"]
+
+
+def test_frequency_sorted_search_and_parity():
+    (cmp_status, _, cmp_body), (sug_status, _, sug_body) = _run_requests([
+        ("/compare", b"q=co&sort=freq&limit=8", []),
+        ("/suggest", b"q=co&mode=trie&sort=freq&limit=8", []),
+    ])
+    assert cmp_status == 200
+    assert cmp_body["sort"] == "freq"
+    assert cmp_body["sameResults"] is True
+    ratings = [item["rating"] for item in cmp_body["items"]]
+    assert ratings == sorted(ratings, reverse=True)
+
+    assert sug_status == 200
+    assert sug_body["sort"] == "freq"
+    assert sug_body["results"] == cmp_body["trie"]["results"]
