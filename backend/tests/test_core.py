@@ -60,3 +60,21 @@ def test_frequency_ranking_and_parity():
     # Default alphabetical order remains unchanged
     assert trie.search("ca", limit=3) == ["cap", "car", "cart"]
     assert scan.search("ca", limit=3) == ["cap", "car", "cart"]
+
+
+@pytest.mark.parametrize("typo", ["somy", "sonny", "sny"])
+def test_fuzzy_fallback_and_parity(typo):
+    words = ["sony headphones", "sony speaker", "samsung tv", "apple watch"]
+    trie = build(words)
+    scan = LinearScan()
+    for w in words:
+        scan.insert(w)
+
+    # Exact search misses
+    assert trie.search(typo, limit=5, fuzzy=False) == []
+    assert scan.search(typo, limit=5, fuzzy=False) == []
+
+    # Fuzzy fallback finds 1-edit prefix matches identically
+    expected = ["sony headphones", "sony speaker"]
+    assert trie.search(typo, limit=5, fuzzy=True) == expected
+    assert scan.search(typo, limit=5, fuzzy=True) == expected

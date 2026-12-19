@@ -37,6 +37,7 @@ class SuggestResponse(BaseModel):
     query: str
     mode: Mode
     sort: SortOrder = "alpha"
+    fuzzyUsed: bool = False
     category: str = "all"
     count: int
     results: list[str]
@@ -53,6 +54,7 @@ class ApproachResult(BaseModel):
 class CompareResponse(BaseModel):
     query: str
     sort: SortOrder = "alpha"
+    fuzzyUsed: bool = False
     category: str = "all"
     trie: ApproachResult
     linear: ApproachResult

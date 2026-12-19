@@ -161,3 +161,19 @@ def test_frequency_sorted_search_and_parity():
     assert sug_status == 200
     assert sug_body["sort"] == "freq"
     assert sug_body["results"] == cmp_body["trie"]["results"]
+
+
+def test_fuzzy_typo_fallback_and_parity():
+    (cmp_status, _, cmp_body), (off_status, _, off_body) = _run_requests([
+        ("/compare", b"q=adiddas&limit=5", []),
+        ("/suggest", b"q=adiddas&fuzzy=false&limit=5", []),
+    ])
+    assert cmp_status == 200
+    assert cmp_body["fuzzyUsed"] is True
+    assert cmp_body["sameResults"] is True
+    assert len(cmp_body["trie"]["results"]) > 0
+    assert all(r.startswith("adidas") for r in cmp_body["trie"]["results"])
+
+    assert off_status == 200
+    assert off_body["fuzzyUsed"] is False
+    assert off_body["results"] == []
