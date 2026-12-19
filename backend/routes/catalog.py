@@ -1,6 +1,12 @@
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 
-from app.schema import CategoriesResponse, CategoryInfo, ProductsResponse
+from app.schema import (
+    CategoriesResponse,
+    CategoryInfo,
+    ProductsResponse,
+    SelectProductRequest,
+    SelectProductResponse,
+)
 from core.catalog import resolve_category, to_product_item
 
 router = APIRouter(tags=["catalog"])
@@ -35,3 +41,18 @@ def list_products(
         limit=limit,
         items=items,
     )
+
+
+@router.post("/products/select", response_model=SelectProductResponse)
+def select_product(payload: SelectProductRequest, request: Request) -> SelectProductResponse:
+    name = payload.name.strip().lower()
+    new_freq = request.app.state.trie.bump_freq(name, payload.boost)
+    if new_freq is None:
+        raise HTTPException(status_code=404, detail=f"Product not found: {payload.name}")
+
+    request.app.state.freqs[name] = new_freq
+    cat_name = (request.app.state.catalog_items.get(name) or {}).get("category")
+    if cat_name and cat_name in request.app.state.category_tries:
+        request.app.state.category_tries[cat_name].bump_freq(name, payload.boost)
+
+    return SelectProductResponse(name=name, freq=new_freq)

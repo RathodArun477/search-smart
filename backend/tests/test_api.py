@@ -142,3 +142,16 @@ def test_fuzzy_typo_fallback_and_parity(client):
     off_body = off_res.json()
     assert off_body["fuzzyUsed"] is False
     assert off_body["results"] == []
+
+
+def test_select_product_boosts_frequency_rank(client):
+    initial = client.get("/suggest", params={"q": "co", "sort": "freq", "limit": 10}).json()
+    target_name = initial["results"][-1]
+
+    boost = client.post("/products/select", json={"name": target_name, "boost": 100})
+    assert boost.status_code == 200
+    assert boost.json()["name"] == target_name
+
+    updated = client.get("/compare", params={"q": "co", "sort": "freq", "limit": 10}).json()
+    assert updated["sameResults"] is True
+    assert updated["trie"]["results"][0] == target_name

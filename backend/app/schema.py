@@ -67,6 +67,16 @@ class HealthResponse(BaseModel):
     status: str
 
 
+class SelectProductRequest(BaseModel):
+    name: str
+    boost: int = Field(default=10, ge=1, le=100)
+
+
+class SelectProductResponse(BaseModel):
+    name: str
+    freq: int
+
+
 class StatsResponse(BaseModel):
     wordCount: int
     trieNodes: int

@@ -56,3 +56,11 @@ export function fetchBenchmarkScaling(signal) {
 export function fetchBenchmarkLive(signal) {
   return requestJson("/benchmark/live", signal);
 }
+
+export function trackProductSelect(name) {
+  return fetch(`${API_BASE}/products/select`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  }).catch(() => {});
+}

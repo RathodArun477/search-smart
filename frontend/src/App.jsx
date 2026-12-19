@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchCategories, fetchCompare, fetchProducts, fetchStats, fetchSuggest } from "./api.js";
+import { fetchCategories, fetchCompare, fetchProducts, fetchStats, fetchSuggest, trackProductSelect } from "./api.js";
 import BenchmarkView from "./components/BenchmarkView.jsx";
 import CartDrawer from "./components/CartDrawer.jsx";
 import PixelScene from "./components/PixelScene.jsx";
@@ -150,6 +150,7 @@ export default function App() {
   }
 
   function handleAddToCart(product) {
+    trackProductSelect(product.name);
     setCart((prev) =>
       prev.some((item) => item.name === product.name) ? prev : [...prev, product]
     );
@@ -160,6 +161,7 @@ export default function App() {
   }
 
   function handleSelectSuggestion(suggestion) {
+    trackProductSelect(suggestion);
     setQuery(suggestion);
     setDropdownOpen(false);
     setActiveOption(-1);

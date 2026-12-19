@@ -20,8 +20,9 @@ SearchSmart/
 │   ├── app/            # FastAPI entrypoint (main.py) and Pydantic schemas
 │   ├── core/           # Trie, LinearScan, catalog helpers, and dataset loader
 │   ├── routes/         # /health, /stats, /categories, /products, /suggest, /compare, /benchmark
-│   ├── tests/          # Core algorithm and API tests (49 tests)
-│   └── requirements.txt
+│   ├── tests/          # Core algorithm and API tests (55 tests)
+│   ├── requirements.txt
+│   └── requirements-dev.txt
 ├── benchmark/          # Scaling benchmark runner and generated CSV/PNG/summary outputs
 ├── data/               # 25,000-product dataset (products.json, catalog.json, prepare_data.py)
 ├── docs/screenshots/   # Storefront and benchmark UI screenshots
@@ -96,8 +97,9 @@ Open `http://localhost:5173` in your browser.
 
 ## Running Tests
 
-From the repository root (with `venv` activated):
+From the repository root (with `venv` activated, after installing dev dependencies):
 ```bash
+pip install -r backend/requirements-dev.txt
 pytest -v
 ```
 
@@ -139,8 +141,8 @@ Outputs are saved to `benchmark/results/results.csv` and `benchmark/results/char
 | `GET` | `/stats` | Dictionary word count, Trie node count, and startup build time |
 | `GET` | `/categories` | E-commerce category counts and verified sample prefixes |
 | `GET` | `/products` | Paginated catalog browsing by category (`?category=all&offset=0&limit=12`) |
-| `GET` | `/suggest` | Prefix suggestions (`?q=...&mode=trie\|linear&category=all&limit=10`) |
-| `GET` | `/compare` | Side-by-side Trie vs. Linear Scan results, timings, and parity check |
+| `GET` | `/suggest` | Prefix suggestions (`?q=...&mode=trie\|linear&sort=alpha\|freq&fuzzy=true&category=all&limit=10`) |
+| `GET` | `/compare` | Side-by-side Trie vs. Linear Scan results, timings, `fuzzyUsed`, and parity check |
 | `GET` | `/benchmark/scaling` | Precomputed scaling benchmark points from `benchmark/results/results.csv` |
 | `GET` | `/benchmark/live` | Live server latency and nodes-visited comparison |
 

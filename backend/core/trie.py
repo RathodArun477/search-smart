@@ -33,6 +33,14 @@ class Trie:
             self.size += 1
         node.freq += freq
 
+    def bump_freq(self, word: str, delta: int = 1) -> int | None:
+        """Increment frequency for an existing word; return new freq or None if missing."""
+        node = self._find(word)
+        if node is None or not node.is_end:
+            return None
+        node.freq += delta
+        return node.freq
+
     def _find(self, prefix: str) -> TrieNode | None:
         node = self.root
         for ch in prefix:
