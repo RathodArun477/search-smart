@@ -1302,3 +1302,13 @@ select {
   padding: 0 0.35rem;
   font-size: 0.95rem;
 }
+
+/* ===== Fuzzy fallback badge ===== */
+.fuzzy-badge {
+  background: var(--orange);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  padding: 0.15rem 0.5rem;
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+}

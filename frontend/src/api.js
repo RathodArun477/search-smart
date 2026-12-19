@@ -28,21 +28,23 @@ export function fetchProducts({ category = "all", offset = 0, limit = 12 }, sign
   return requestJson(`/products?${params.toString()}`, signal);
 }
 
-export function fetchSuggest(q, mode, limit, category = "all", signal) {
+export function fetchSuggest(q, mode, limit, category = "all", sort = "alpha", signal) {
   const params = new URLSearchParams({
     q,
     mode,
     limit: String(limit),
     category,
+    sort,
   });
   return requestJson(`/suggest?${params.toString()}`, signal);
 }
 
-export function fetchCompare(q, limit, category = "all", signal) {
+export function fetchCompare(q, limit, category = "all", sort = "alpha", signal) {
   const params = new URLSearchParams({
     q,
     limit: String(limit),
     category,
+    sort,
   });
   return requestJson(`/compare?${params.toString()}`, signal);
 }

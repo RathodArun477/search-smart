@@ -8,11 +8,23 @@ import ProductCard, { getCategoryStyle, HighlightedText } from "./components/Pro
 import RaceRow from "./components/RaceRow.jsx";
 
 const DEBOUNCE_MS = 120;
+const CART_STORAGE_KEY = "searchsmart_cart";
 const DEFAULT_SAMPLE_PREFIXES = ["organic", "adidas", "coffee", "nike", "wireless", "zxqv"];
+
+function loadSavedCart() {
+  try {
+    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function App() {
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState("compare"); // "compare" | "trie" | "linear"
+  const [sort, setSort] = useState("alpha"); // "alpha" | "freq"
   const [limit, setLimit] = useState(12);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [browseOffset, setBrowseOffset] = useState(0);
@@ -30,8 +42,16 @@ export default function App() {
   const [compareData, setCompareData] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [activeOption, setActiveOption] = useState(-1);
-  const [cart, setCart] = useState([]);
+  const [cart, setCart] = useState(loadSavedCart);
   const [cartOpen, setCartOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [cart]);
   const [activeTab, setActiveTab] = useState("store"); // "store" | "benchmarks"
 
   useEffect(() => {
@@ -95,13 +115,13 @@ export default function App() {
       setError("");
       try {
         if (mode === "compare") {
-          const data = await fetchCompare(cleaned, limit, selectedCategory, controller.signal);
+          const data = await fetchCompare(cleaned, limit, selectedCategory, sort, controller.signal);
           if (data.query === cleaned) {
             setCompareData(data);
             setSingleData(null);
           }
         } else {
-          const data = await fetchSuggest(cleaned, mode, limit, selectedCategory, controller.signal);
+          const data = await fetchSuggest(cleaned, mode, limit, selectedCategory, sort, controller.signal);
           if (data.query === cleaned) {
             setSingleData(data);
             setCompareData(null);
@@ -122,7 +142,7 @@ export default function App() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, mode, limit, selectedCategory]);
+  }, [query, mode, sort, limit, selectedCategory]);
 
   function handleSelectCategory(catName) {
     setSelectedCategory(catName);
@@ -328,6 +348,22 @@ export default function App() {
                   ))}
                 </div>
 
+                <div className="mode-group" role="group" aria-label="Result ordering">
+                  {[
+                    { id: "alpha", label: "A–Z" },
+                    { id: "freq", label: "Top Rated" },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`mode-btn ${sort === item.id ? "active" : ""}`}
+                      onClick={() => setSort(item.id)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="samples">
                   <span className="samples-label">Try:</span>
                   {samplePrefixes.map((p) => (
@@ -411,6 +447,9 @@ export default function App() {
                       <span className="race-hint">
                         {selectedCategory === "all" ? "Full 25k catalog" : `Category: ${selectedCategory}`}
                       </span>
+                      {compareData.fuzzyUsed && (
+                        <span className="fuzzy-badge">✨ Typo fallback (1 edit)</span>
+                      )}
                     </div>
                   </>
                 ) : (
@@ -423,6 +462,9 @@ export default function App() {
                       {singleData.count} {singleData.count === 1 ? "match" : "matches"}
                       {selectedCategory !== "all" ? ` in ${selectedCategory}` : ""}
                     </span>
+                    {singleData.fuzzyUsed && (
+                      <span className="fuzzy-badge">✨ Typo fallback (1 edit)</span>
+                    )}
                   </div>
                 )}
               </section>

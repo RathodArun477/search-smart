@@ -1,5 +1,2 @@
 fastapi==0.167.0
-httpx==0.29.0
-matplotlib==3.11.2
-pytest==9.2.0
 uvicorn==0.56.0
