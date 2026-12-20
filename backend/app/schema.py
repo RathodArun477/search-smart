@@ -121,3 +121,18 @@ class LiveBenchmarkResponse(BaseModel):
     trieNodes: int
     buildTimeMs: float
     results: list[LivePrefixResult]
+
+
+class SizeBenchmarkResponse(BaseModel):
+    scenario: str = "alpha"
+    size: int
+    prefix: str
+    matches: int
+    trieUs: float
+    linearUs: float
+    speedup: float
+    trieNodes: int
+    trieNodesVisited: int
+    linearNodesVisited: int
+    buildMs: float
+    cached: bool

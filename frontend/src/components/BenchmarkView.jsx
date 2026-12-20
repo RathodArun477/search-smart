@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchBenchmarkLive, fetchBenchmarkScaling } from "../api.js";
+import SizeSlider from "./SizeSlider.jsx";
 
 function ScalingChart({ points }) {
   if (!points.length) return null;
@@ -158,6 +159,8 @@ export default function BenchmarkView() {
           </div>
         </div>
       )}
+
+      <SizeSlider />
 
       {scaling && (
         <div className="bench-panel">

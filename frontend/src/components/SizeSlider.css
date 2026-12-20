@@ -1,0 +1,143 @@
+.ss-panel .ss-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 12px 0 18px;
+}
+
+.ss-panel .ss-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ss-panel .ss-group button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ss-slider-row {
+  margin: 4px 0 20px;
+}
+
+.ss-size-label {
+  display: block;
+  margin-bottom: 8px;
+  color: #ffec27;
+  font-size: 1.15rem;
+  font-weight: bold;
+}
+
+.ss-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  margin: 0;
+  background: #2b3a7a;
+  border: 2px solid #0f1633;
+  border-radius: 0;
+  outline: none;
+}
+
+.ss-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 28px;
+  background: #ffec27;
+  border: 3px solid #0f1633;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.ss-range::-moz-range-thumb {
+  width: 14px;
+  height: 22px;
+  background: #ffec27;
+  border: 3px solid #0f1633;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.ss-range:focus-visible {
+  outline: 2px solid #fff1e8;
+  outline-offset: 4px;
+}
+
+.ss-range:disabled {
+  opacity: 0.7;
+}
+
+.ss-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: #ffccaa;
+  font-size: 0.75rem;
+}
+
+.ss-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  transition: opacity 0.15s;
+}
+
+.ss-kpis.ss-loading {
+  opacity: 0.45;
+}
+
+.ss-red {
+  color: #ff004d;
+}
+
+.ss-bars {
+  margin: 18px 0 8px;
+  display: grid;
+  gap: 8px;
+}
+
+.ss-bar-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 90px;
+  align-items: center;
+  gap: 10px;
+  color: #fff1e8;
+  font-size: 0.85rem;
+}
+
+.ss-bar-track {
+  height: 18px;
+  background: #0f1633;
+  border: 2px solid #2b3a7a;
+}
+
+.ss-bar {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.ss-bar-trie {
+  background: #29adff;
+}
+
+.ss-bar-linear {
+  background: #ff004d;
+}
+
+.ss-bar-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ss-hint {
+  margin: 12px 0 16px;
+  color: #ffccaa;
+  font-size: 0.9rem;
+}
+
+.ss-empty {
+  margin: 16px 0;
+  color: #ffccaa;
+}

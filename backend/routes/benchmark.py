@@ -1,18 +1,22 @@
 import csv
+import random
+from collections import OrderedDict
 from pathlib import Path
 from statistics import median
-from time import perf_counter_ns
+from time import perf_counter, perf_counter_ns
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from app.schema import (
     LiveBenchmarkResponse,
     LivePrefixResult,
     ScalingPoint,
     ScalingResponse,
+    SizeBenchmarkResponse,
 )
 from core.linear_scan import linear_search
+from core.trie import Trie
 
 router = APIRouter(prefix="/benchmark", tags=["benchmark"])
 
@@ -145,4 +149,75 @@ def run_live_benchmark(request: Request, scenario: Scenario = "alpha") -> LiveBe
         trieNodes=trie.node_count(),
         buildTimeMs=request.app.state.build_time_ms,
         results=results,
+    )
+
+
+# ---- Dictionary-size slider ------------------------------------------------
+# Subset tries are cached (most recent 3) so dragging the slider back and forth
+# does not rebuild them every time. Each large Trie uses a lot of memory.
+_SIZE_CACHE: "OrderedDict[int, tuple[Trie, list[str], float]]" = OrderedDict()
+_SIZE_CACHE_MAX = 3
+
+
+def _trie_for_size(request: Request, n: int) -> tuple[Trie, list[str], float, bool]:
+    """Return (trie, words, build_ms, was_cached) for a random n-word subset."""
+    all_words = request.app.state.words
+    if n >= len(all_words):
+        return request.app.state.trie, all_words, request.app.state.build_time_ms, True
+    if n in _SIZE_CACHE:
+        _SIZE_CACHE.move_to_end(n)
+        trie, subset, build_ms = _SIZE_CACHE[n]
+        return trie, subset, build_ms, True
+
+    freqs = request.app.state.freqs
+    subset = sorted(random.Random(42).sample(all_words, n))  # same subset as benchmark/run.py
+    start = perf_counter()
+    trie = Trie()
+    for word in subset:
+        trie.insert(word, freqs.get(word, 1))
+    build_ms = round((perf_counter() - start) * 1000, 2)
+    _SIZE_CACHE[n] = (trie, subset, build_ms)
+    while len(_SIZE_CACHE) > _SIZE_CACHE_MAX:
+        _SIZE_CACHE.popitem(last=False)
+    return trie, subset, build_ms, False
+
+
+@router.get("/size", response_model=SizeBenchmarkResponse)
+def benchmark_size(
+    request: Request,
+    n: int = Query(default=5_000, ge=100),
+    prefix: str = "s",
+    scenario: Scenario = "alpha",
+) -> SizeBenchmarkResponse:
+    """Time Trie vs linear scan on a random subset of n words (capped to the dataset)."""
+    prefix = prefix.strip().lower()
+    if not prefix or len(prefix) > 20:
+        raise HTTPException(status_code=400, detail="prefix must be 1-20 characters")
+
+    n = min(n, len(request.app.state.words))
+    trie, words, build_ms, cached = _trie_for_size(request, n)
+    freqs = request.app.state.freqs
+    opts = SCENARIO_OPTS[scenario]
+    runs = 20 if scenario == "alpha" else 10
+
+    if scenario == "fuzzy":
+        matches = len(linear_search(words, prefix, None, freqs=freqs, **opts))
+    else:
+        matches = sum(1 for w in words if w.startswith(prefix))
+    trie_us = _measure_us(lambda: trie.search(prefix, 10, **opts), runs=runs)
+    linear_us = _measure_us(lambda: linear_search(words, prefix, 10, freqs=freqs, **opts), runs=runs)
+
+    return SizeBenchmarkResponse(
+        scenario=scenario,
+        size=len(words),
+        prefix=prefix,
+        matches=matches,
+        trieUs=trie_us,
+        linearUs=linear_us,
+        speedup=round(linear_us / trie_us, 2) if trie_us > 0 else 0.0,
+        trieNodes=trie.node_count(),
+        trieNodesVisited=trie.nodes_visited(prefix),
+        linearNodesVisited=len(words),
+        buildMs=build_ms,
+        cached=cached,
     )
