@@ -98,6 +98,8 @@ class ScalingPoint(BaseModel):
 
 
 class ScalingResponse(BaseModel):
+    scenario: str = "alpha"
+    scenarios: list[str] = Field(default_factory=lambda: ["alpha"])
     sizes: list[int]
     prefixes: list[str]
     points: list[ScalingPoint]
@@ -114,6 +116,7 @@ class LivePrefixResult(BaseModel):
 
 
 class LiveBenchmarkResponse(BaseModel):
+    scenario: str = "alpha"
     wordCount: int
     trieNodes: int
     buildTimeMs: float
