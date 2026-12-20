@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 
 from app.schema import HealthResponse, StatsResponse
 
@@ -8,6 +8,11 @@ router = APIRouter(tags=["system"])
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse(status="ok")
+
+
+@router.head("/health", status_code=200)
+def health_head() -> Response:
+    return Response(status_code=200)
 
 
 @router.get("/stats", response_model=StatsResponse)
