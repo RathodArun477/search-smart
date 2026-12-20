@@ -8,9 +8,45 @@ class TrieNode:
     __slots__ = ("children", "is_end", "freq")
 
     def __init__(self):
-        self.children: dict[str, "TrieNode"] = {}
+        # None (0 children), (ch, node) tuple (1 child), or dict[str, TrieNode] (2+ children)
+        self.children: dict[str, "TrieNode"] | tuple[str, "TrieNode"] | None = None
         self.is_end = False
         self.freq = 0
+
+    def get_child(self, ch: str) -> "TrieNode | None":
+        c = self.children
+        if c is None:
+            return None
+        if type(c) is dict:
+            return c.get(ch)
+        return c[1] if c[0] == ch else None
+
+    def get_or_add_child(self, ch: str) -> tuple["TrieNode", bool]:
+        c = self.children
+        if c is None:
+            child = TrieNode()
+            self.children = (ch, child)
+            return child, True
+        if type(c) is dict:
+            child = c.get(ch)
+            if child is None:
+                child = TrieNode()
+                c[ch] = child
+                return child, True
+            return child, False
+        if c[0] == ch:
+            return c[1], False
+        child = TrieNode()
+        self.children = {c[0]: c[1], ch: child}
+        return child, True
+
+    def iter_children(self):
+        c = self.children
+        if c is None:
+            return ()
+        if type(c) is dict:
+            return c.items()
+        return (c,)
 
 
 class Trie:
@@ -22,12 +58,9 @@ class Trie:
     def insert(self, word: str, freq: int = 1) -> None:
         node = self.root
         for ch in word:
-            child = node.children.get(ch)
-            if child is None:
-                child = TrieNode()
-                node.children[ch] = child
+            node, created = node.get_or_add_child(ch)
+            if created:
                 self._nodes += 1
-            node = child
         if not node.is_end:
             node.is_end = True
             self.size += 1
@@ -44,7 +77,7 @@ class Trie:
     def _find(self, prefix: str) -> TrieNode | None:
         node = self.root
         for ch in prefix:
-            node = node.children.get(ch)
+            node = node.get_child(ch)
             if node is None:
                 return None
         return node
@@ -55,7 +88,7 @@ class Trie:
     def nodes_visited(self, prefix: str) -> int:
         node, steps = self.root, 0
         for ch in prefix:
-            node = node.children.get(ch)
+            node = node.get_child(ch)
             if node is None:
                 return steps
             steps += 1
@@ -74,13 +107,13 @@ class Trie:
                 continue
 
             ch = prefix[idx]
-            exact_child = node.children.get(ch)
+            exact_child = node.get_child(ch)
             if exact_child is not None:
                 stack.append((exact_child, path + ch, idx + 1, edits))
 
             if edits == 0:
                 stack.append((node, path, idx + 1, 1))
-                for edge_ch, child in node.children.items():
+                for edge_ch, child in node.iter_children():
                     stack.append((child, path + edge_ch, idx, 1))
                     if edge_ch != ch:
                         stack.append((child, path + edge_ch, idx + 1, 1))
@@ -93,7 +126,7 @@ class Trie:
             n, path = stack.pop()
             if n.is_end and path not in out:
                 out[path] = n.freq
-            for ch, child in n.children.items():
+            for ch, child in n.iter_children():
                 stack.append((child, path + ch))
 
     def search(
@@ -127,8 +160,12 @@ class Trie:
                     out.append(path)
                     if limit is not None and len(out) >= limit:
                         break
-                for ch in sorted(n.children, reverse=True):  # reversed, so the smallest pops first
-                    stack.append((n.children[ch], path + ch))
+                c = n.children
+                if type(c) is dict:
+                    for ch in sorted(c, reverse=True):  # reversed, so the smallest pops first
+                        stack.append((c[ch], path + ch))
+                elif c is not None:
+                    stack.append((c[1], path + c[0]))
             return out
 
         matches: list[tuple[int, str]] = []
@@ -137,7 +174,7 @@ class Trie:
             n, path = stack.pop()
             if n.is_end:
                 matches.append((n.freq, path))
-            for ch, child in n.children.items():
+            for ch, child in n.iter_children():
                 stack.append((child, path + ch))
 
         key = lambda item: (-item[0], item[1])
