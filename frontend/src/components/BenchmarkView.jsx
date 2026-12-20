@@ -67,7 +67,14 @@ function ScalingChart({ points }) {
   );
 }
 
+const SCENARIO_TABS = [
+  { id: "alpha", label: "A–Z (Alpha)" },
+  { id: "freq", label: "Top Rated (Freq)" },
+  { id: "fuzzy", label: "Typo Fallback (Fuzzy)" },
+];
+
 export default function BenchmarkView() {
+  const [scenario, setScenario] = useState("alpha");
   const [scaling, setScaling] = useState(null);
   const [selectedPrefix, setSelectedPrefix] = useState("s");
   const [live, setLive] = useState(null);
@@ -76,10 +83,11 @@ export default function BenchmarkView() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchBenchmarkScaling(controller.signal)
+    setLive(null);
+    fetchBenchmarkScaling(scenario, controller.signal)
       .then((data) => {
         setScaling(data);
-        if (data.prefixes.length && !data.prefixes.includes("s")) {
+        if (data.prefixes.length && !data.prefixes.includes(selectedPrefix)) {
           setSelectedPrefix(data.prefixes[0]);
         }
       })
@@ -89,13 +97,13 @@ export default function BenchmarkView() {
         }
       });
     return () => controller.abort();
-  }, []);
+  }, [scenario]);
 
   async function handleRunLive() {
     setLiveLoading(true);
     setError("");
     try {
-      const data = await fetchBenchmarkLive();
+      const data = await fetchBenchmarkLive(scenario);
       setLive(data);
     } catch (err) {
       setError(err.message || "Live benchmark failed");
@@ -115,6 +123,19 @@ export default function BenchmarkView() {
 
   return (
     <section className="bench-section">
+      <div className="mode-group" role="group" aria-label="Benchmark scenario">
+        {SCENARIO_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`mode-btn ${scenario === tab.id ? "active" : ""}`}
+            onClick={() => setScenario(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {error && <div className="error-banner">{error}</div>}
 
       {latest && (

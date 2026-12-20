@@ -49,12 +49,14 @@ export function fetchCompare(q, limit, category = "all", sort = "alpha", signal)
   return requestJson(`/compare?${params.toString()}`, signal);
 }
 
-export function fetchBenchmarkScaling(signal) {
-  return requestJson("/benchmark/scaling", signal);
+export function fetchBenchmarkScaling(scenario = "alpha", signal) {
+  const params = new URLSearchParams({ scenario });
+  return requestJson(`/benchmark/scaling?${params.toString()}`, signal);
 }
 
-export function fetchBenchmarkLive(signal) {
-  return requestJson("/benchmark/live", signal);
+export function fetchBenchmarkLive(scenario = "alpha", signal) {
+  const params = new URLSearchParams({ scenario });
+  return requestJson(`/benchmark/live?${params.toString()}`, signal);
 }
 
 export function trackProductSelect(name) {

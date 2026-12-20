@@ -20,7 +20,7 @@ SearchSmart/
 │   ├── app/            # FastAPI entrypoint (main.py) and Pydantic schemas
 │   ├── core/           # Trie, LinearScan, catalog helpers, and dataset loader
 │   ├── routes/         # /health, /stats, /categories, /products, /suggest, /compare, /benchmark
-│   ├── tests/          # Core algorithm and API tests (55 tests)
+│   ├── tests/          # Core algorithm and API tests (56 tests)
 │   ├── requirements.txt
 │   └── requirements-dev.txt
 ├── benchmark/          # Scaling benchmark runner and generated CSV/PNG/summary outputs
@@ -115,21 +115,26 @@ python benchmark/run.py --quick
 # Full benchmark
 python benchmark/run.py
 ```
-Outputs are saved to `benchmark/results/results.csv` and `benchmark/results/chart.png`.
+Outputs are saved to `benchmark/results/results.csv`, `summary.md`, `chart.png`, `chart_freq.png`, and `chart_fuzzy.png`.
 
 ---
 
 ## Benchmark Results
 
-> Measured on 25,000 e-commerce products (`limit=10`, prefix `s`). See [benchmark/results/summary.md](benchmark/results/summary.md) for full details.
+> Measured on 25,000 e-commerce products (`limit=10`). See [benchmark/results/summary.md](benchmark/results/summary.md) for full breakdowns across all sizes.
 
-| Size | Trie (µs) | Linear (µs) | Speed-up | Build (ms) | Memory vs. List |
-|---:|---:|---:|---:|---:|---:|
-| 1,000 | 112.345 | 30.149 | 0.27x | 12.411 | 91.93x |
-| 10,000 | 97.468 | 453.223 | 4.65x | 149.408 | 83.43x |
-| 25,000 | 122.579 | 1191.426 | **9.72x** | 421.717 | 78.30x |
+| Scenario | Prefix | Size | Trie (µs) | Linear (µs) | Speed-up |
+|---|---|---:|---:|---:|---:|
+| **A–Z (`alpha`)** | `s` | 25,000 | 101.60 | 945.18 | **9.30x** |
+| **Top Rated (`freq`)** | `s` | 25,000 | 14,801.46 | 1,513.32 | 0.10x |
+| **Typo Fallback (`fuzzy`)** | `nke` | 25,000 | 1,989.56 | 24,507.94 | **12.32x** |
 
-![SearchSmart Scaling Chart](benchmark/results/chart.png)
+* **Why `alpha` & `fuzzy` win:** In `alpha`, the Trie exits early after 10 results; in `fuzzy`, it explores only 1-edit paths instead of scanning all 25,000 strings.
+* **Why `freq` is slower on short prefixes:** Without per-node top-K caching, ranking by frequency must visit the entire subtree under `'s'` (2,371 matches) before picking the top 10.
+* **Build & memory at 25,000 products:** `595.98 ms` build time, `726,606` Trie nodes, `78.30x` memory vs. plain list.
+
+![SearchSmart Scaling Chart (A-Z)](benchmark/results/chart.png)
+![SearchSmart Scaling Chart (Fuzzy)](benchmark/results/chart_fuzzy.png)
 
 ---
 
@@ -141,10 +146,11 @@ Outputs are saved to `benchmark/results/results.csv` and `benchmark/results/char
 | `GET` | `/stats` | Dictionary word count, Trie node count, and startup build time |
 | `GET` | `/categories` | E-commerce category counts and verified sample prefixes |
 | `GET` | `/products` | Paginated catalog browsing by category (`?category=all&offset=0&limit=12`) |
+| `POST` | `/products/select` | Boosts a product's `freq` score on click/cart add (`{"name": "...", "boost": 10}`) |
 | `GET` | `/suggest` | Prefix suggestions (`?q=...&mode=trie\|linear&sort=alpha\|freq&fuzzy=true&category=all&limit=10`) |
 | `GET` | `/compare` | Side-by-side Trie vs. Linear Scan results, timings, `fuzzyUsed`, and parity check |
-| `GET` | `/benchmark/scaling` | Precomputed scaling benchmark points from `benchmark/results/results.csv` |
-| `GET` | `/benchmark/live` | Live server latency and nodes-visited comparison |
+| `GET` | `/benchmark/scaling` | Precomputed scaling points (`?scenario=alpha\|freq\|fuzzy`) from `results.csv` |
+| `GET` | `/benchmark/live` | Live server latency and nodes-visited comparison (`?scenario=alpha\|freq\|fuzzy`) |
 
 ---
 
