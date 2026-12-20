@@ -1,4 +1,5 @@
 import csv
+import gc
 import random
 import threading
 from collections import OrderedDict
@@ -154,10 +155,10 @@ def run_live_benchmark(request: Request, scenario: Scenario = "alpha") -> LiveBe
 
 
 # ---- Dictionary-size slider ------------------------------------------------
-# Subset tries are cached (most recent 3) so dragging the slider back and forth
-# does not rebuild them every time. Each large Trie uses a lot of memory.
+# Subset tries are cached (most recent 1) so switching scenarios/prefixes on the
+# same size does not rebuild, while keeping memory safe on 512 MB hosts.
 _SIZE_CACHE: "OrderedDict[int, tuple[Trie, list[str], float]]" = OrderedDict()
-_SIZE_CACHE_MAX = 3
+_SIZE_CACHE_MAX = 1
 _SIZE_CACHE_LOCK = threading.Lock()
 
 
@@ -172,19 +173,20 @@ def _trie_for_size(request: Request, n: int) -> tuple[Trie, list[str], float, bo
             trie, subset, build_ms = _SIZE_CACHE[n]
             return trie, subset, build_ms, True
 
-    freqs = request.app.state.freqs
-    subset = sorted(random.Random(42).sample(all_words, n))  # same subset as benchmark/run.py
-    start = perf_counter()
-    trie = Trie()
-    for word in subset:
-        trie.insert(word, freqs.get(word, 1))
-    build_ms = round((perf_counter() - start) * 1000, 2)
-    with _SIZE_CACHE_LOCK:
-        _SIZE_CACHE[n] = (trie, subset, build_ms)
-        _SIZE_CACHE.move_to_end(n)
-        while len(_SIZE_CACHE) > _SIZE_CACHE_MAX:
+        # Evict and collect before allocating a new large Trie to cap peak RAM.
+        while len(_SIZE_CACHE) >= _SIZE_CACHE_MAX:
             _SIZE_CACHE.popitem(last=False)
-    return trie, subset, build_ms, False
+        gc.collect()
+
+        freqs = request.app.state.freqs
+        subset = sorted(random.Random(42).sample(all_words, n))  # same subset as benchmark/run.py
+        start = perf_counter()
+        trie = Trie()
+        for word in subset:
+            trie.insert(word, freqs.get(word, 1))
+        build_ms = round((perf_counter() - start) * 1000, 2)
+        _SIZE_CACHE[n] = (trie, subset, build_ms)
+        return trie, subset, build_ms, False
 
 
 @router.get("/size", response_model=SizeBenchmarkResponse)

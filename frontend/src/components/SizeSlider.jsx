@@ -134,14 +134,15 @@ export default function SizeSlider() {
   const inflight = useRef(new Map());
   const latestKey = useRef("");
   const sweepToken = useRef(0);
+  const sweepController = useRef(null);
 
   const scenario = SCENARIOS.find((s) => s.id === scenarioId);
   const n = SIZE_STEPS[idx];
 
-  const measure = useCallback((sc, pre, size) => {
+  const measure = useCallback((sc, pre, size, signal) => {
     const key = keyOf(sc, pre, size);
     if (inflight.current.has(key)) return inflight.current.get(key);
-    const promise = fetchBenchmarkSize({ n: size, prefix: pre, scenario: sc })
+    const promise = fetchBenchmarkSize({ n: size, prefix: pre, scenario: sc }, signal)
       .then((data) => {
         setMeasured((prev) => ({ ...prev, [key]: data }));
         return data;
@@ -162,22 +163,36 @@ export default function SizeSlider() {
       return undefined;
     }
     setLoading(true);
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      measure(scenarioId, prefix, n)
+      measure(scenarioId, prefix, n, controller.signal)
         .catch((err) => {
-          if (latestKey.current === key) setError(friendly(err));
+          if (err.name !== "AbortError" && latestKey.current === key) {
+            setError(friendly(err));
+          }
         })
         .finally(() => {
-          if (latestKey.current === key) setLoading(false);
+          if (!controller.signal.aborted && latestKey.current === key) {
+            setLoading(false);
+          }
         });
     }, 300);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [scenarioId, prefix, n, sweeping, measure]);
 
-  useEffect(() => () => { sweepToken.current += 1; }, []);
+  useEffect(() => () => {
+    sweepToken.current += 1;
+    sweepController.current?.abort();
+  }, []);
 
   async function runSweep() {
     const token = ++sweepToken.current;
+    sweepController.current?.abort();
+    const controller = new AbortController();
+    sweepController.current = controller;
     setSweeping(true);
     setError("");
     try {
@@ -185,12 +200,14 @@ export default function SizeSlider() {
         if (sweepToken.current !== token) return;
         setIdx(i);
         setLoading(true);
-        await measure(scenarioId, prefix, SIZE_STEPS[i]);
+        await measure(scenarioId, prefix, SIZE_STEPS[i], controller.signal);
         setLoading(false);
         await new Promise((resolve) => setTimeout(resolve, 350));
       }
     } catch (err) {
-      if (sweepToken.current === token) setError(friendly(err));
+      if (err.name !== "AbortError" && sweepToken.current === token) {
+        setError(friendly(err));
+      }
     } finally {
       if (sweepToken.current === token) {
         setSweeping(false);
@@ -201,6 +218,7 @@ export default function SizeSlider() {
 
   function stopSweep() {
     sweepToken.current += 1;
+    sweepController.current?.abort();
     setSweeping(false);
     setLoading(false);
   }
