@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fetchBenchmarkSize } from "../api.js";
 import "./SizeSlider.css";
 
 const SIZE_STEPS = [1000, 2500, 5000, 10000, 15000, 20000, 25000];
@@ -23,39 +24,6 @@ const SCENARIOS = [
     note: "Typos only trigger the fallback when the exact prefix has no match.",
   },
 ];
-
-// ---- Backend call ----------------------------------------------------------
-// Tries VITE_API_URL, then same-origin, then localhost:8000, and remembers the
-// first one that answers with JSON.
-const CANDIDATE_BASES = [import.meta.env.VITE_API_URL, "", "http://localhost:8000"].filter(
-  (base) => base !== undefined && base !== null,
-);
-let workingBase = null;
-
-async function fetchSize({ n, prefix, scenario }) {
-  const query = new URLSearchParams({ n: String(n), prefix, scenario });
-  const bases = workingBase !== null ? [workingBase] : CANDIDATE_BASES;
-  let lastError = null;
-
-  for (const base of bases) {
-    try {
-      const res = await fetch(`${base.replace(/\/$/, "")}/benchmark/size?${query}`);
-      if (!(res.headers.get("content-type") || "").includes("application/json")) continue;
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        const err = new Error(body.detail || `Request failed (${res.status})`);
-        err.fatal = true;
-        throw err;
-      }
-      workingBase = base;
-      return await res.json();
-    } catch (err) {
-      if (err.fatal) throw err;
-      lastError = err;
-    }
-  }
-  throw lastError || new Error("Could not reach the backend. Is it running?");
-}
 
 function friendly(err) {
   const msg = err?.message || "";
@@ -173,7 +141,7 @@ export default function SizeSlider() {
   const measure = useCallback((sc, pre, size) => {
     const key = keyOf(sc, pre, size);
     if (inflight.current.has(key)) return inflight.current.get(key);
-    const promise = fetchSize({ n: size, prefix: pre, scenario: sc })
+    const promise = fetchBenchmarkSize({ n: size, prefix: pre, scenario: sc })
       .then((data) => {
         setMeasured((prev) => ({ ...prev, [key]: data }));
         return data;
@@ -222,7 +190,7 @@ export default function SizeSlider() {
         await new Promise((resolve) => setTimeout(resolve, 350));
       }
     } catch (err) {
-      setError(friendly(err));
+      if (sweepToken.current === token) setError(friendly(err));
     } finally {
       if (sweepToken.current === token) {
         setSweeping(false);
@@ -400,8 +368,9 @@ export default function SizeSlider() {
       <SizeChart points={points} currentSize={current ? current.size : n} />
 
       <p className="bench-sub">
-        These numbers are measured live on the server (median of 20 runs). The Scaling Curve below
-        shows saved results from run.py (average of 1,000 runs), so small differences are normal.
+        These numbers are measured live on the server (median of {scenarioId === "alpha" ? 20 : 10} runs).
+        The Scaling Curve below shows saved results from run.py (average of 1,000 runs), so small
+        differences are normal.
       </p>
     </div>
   );

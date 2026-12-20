@@ -155,3 +155,51 @@ def test_select_product_boosts_frequency_rank(client):
     updated = client.get("/compare", params={"q": "co", "sort": "freq", "limit": 10}).json()
     assert updated["sameResults"] is True
     assert updated["trie"]["results"][0] == target_name
+
+
+def test_benchmark_size_scenarios_and_cache(client):
+    from routes.benchmark import _SIZE_CACHE, _SIZE_CACHE_LOCK
+
+    with _SIZE_CACHE_LOCK:
+        _SIZE_CACHE.clear()
+
+    first = client.get("/benchmark/size", params={"n": 1000, "prefix": "s", "scenario": "alpha"})
+    assert first.status_code == 200
+    first_body = first.json()
+    assert first_body["scenario"] == "alpha"
+    assert first_body["size"] == 1000
+    assert first_body["prefix"] == "s"
+    assert first_body["cached"] is False
+    assert first_body["linearNodesVisited"] == 1000
+    assert first_body["trieNodesVisited"] <= 1
+    assert first_body["trieUs"] >= 0
+    assert first_body["linearUs"] >= 0
+
+    for scenario, prefix in [("freq", "co"), ("fuzzy", "nke")]:
+        res = client.get("/benchmark/size", params={"n": 1000, "prefix": prefix, "scenario": scenario})
+        assert res.status_code == 200
+        body = res.json()
+        assert body["scenario"] == scenario
+        assert body["size"] == 1000
+        assert body["cached"] is True
+
+    capped = client.get("/benchmark/size", params={"n": 999999, "prefix": "s", "scenario": "alpha"})
+    assert capped.status_code == 200
+    capped_body = capped.json()
+    assert capped_body["size"] == 25000
+    assert capped_body["cached"] is True
+
+
+def test_benchmark_size_validation(client):
+    empty_prefix = client.get("/benchmark/size", params={"n": 1000, "prefix": "   "})
+    assert empty_prefix.status_code == 400
+
+    long_prefix = client.get("/benchmark/size", params={"n": 1000, "prefix": "a" * 21})
+    assert long_prefix.status_code == 400
+
+    small_n = client.get("/benchmark/size", params={"n": 50, "prefix": "s"})
+    assert small_n.status_code == 422
+
+    bad_scenario = client.get("/benchmark/size", params={"n": 1000, "prefix": "s", "scenario": "invalid"})
+    assert bad_scenario.status_code == 422
+

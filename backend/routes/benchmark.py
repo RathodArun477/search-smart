@@ -1,5 +1,6 @@
 import csv
 import random
+import threading
 from collections import OrderedDict
 from pathlib import Path
 from statistics import median
@@ -157,6 +158,7 @@ def run_live_benchmark(request: Request, scenario: Scenario = "alpha") -> LiveBe
 # does not rebuild them every time. Each large Trie uses a lot of memory.
 _SIZE_CACHE: "OrderedDict[int, tuple[Trie, list[str], float]]" = OrderedDict()
 _SIZE_CACHE_MAX = 3
+_SIZE_CACHE_LOCK = threading.Lock()
 
 
 def _trie_for_size(request: Request, n: int) -> tuple[Trie, list[str], float, bool]:
@@ -164,10 +166,11 @@ def _trie_for_size(request: Request, n: int) -> tuple[Trie, list[str], float, bo
     all_words = request.app.state.words
     if n >= len(all_words):
         return request.app.state.trie, all_words, request.app.state.build_time_ms, True
-    if n in _SIZE_CACHE:
-        _SIZE_CACHE.move_to_end(n)
-        trie, subset, build_ms = _SIZE_CACHE[n]
-        return trie, subset, build_ms, True
+    with _SIZE_CACHE_LOCK:
+        if n in _SIZE_CACHE:
+            _SIZE_CACHE.move_to_end(n)
+            trie, subset, build_ms = _SIZE_CACHE[n]
+            return trie, subset, build_ms, True
 
     freqs = request.app.state.freqs
     subset = sorted(random.Random(42).sample(all_words, n))  # same subset as benchmark/run.py
@@ -176,9 +179,11 @@ def _trie_for_size(request: Request, n: int) -> tuple[Trie, list[str], float, bo
     for word in subset:
         trie.insert(word, freqs.get(word, 1))
     build_ms = round((perf_counter() - start) * 1000, 2)
-    _SIZE_CACHE[n] = (trie, subset, build_ms)
-    while len(_SIZE_CACHE) > _SIZE_CACHE_MAX:
-        _SIZE_CACHE.popitem(last=False)
+    with _SIZE_CACHE_LOCK:
+        _SIZE_CACHE[n] = (trie, subset, build_ms)
+        _SIZE_CACHE.move_to_end(n)
+        while len(_SIZE_CACHE) > _SIZE_CACHE_MAX:
+            _SIZE_CACHE.popitem(last=False)
     return trie, subset, build_ms, False
 
 

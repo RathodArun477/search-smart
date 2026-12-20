@@ -59,6 +59,15 @@ export function fetchBenchmarkLive(scenario = "alpha", signal) {
   return requestJson(`/benchmark/live?${params.toString()}`, signal);
 }
 
+export function fetchBenchmarkSize({ n, prefix, scenario = "alpha" }, signal) {
+  const params = new URLSearchParams({
+    n: String(n),
+    prefix,
+    scenario,
+  });
+  return requestJson(`/benchmark/size?${params.toString()}`, signal);
+}
+
 export function trackProductSelect(name) {
   return fetch(`${API_BASE}/products/select`, {
     method: "POST",
