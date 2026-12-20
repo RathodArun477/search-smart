@@ -4,6 +4,8 @@ An e-commerce prefix autocomplete engine and live algorithm comparator built wit
 
 SearchSmart indexes **25,000 products** across categories in memory at startup, proves identical output parity between Trie and linear scan, and visualizes the $O(L)$ vs. $O(N)$ latency gap both in the storefront UI and in offline scaling benchmarks.
 
+**Live Site:** https://search-smart.onrender.com/
+
 ## Approach & Complexity
 
 | Metric | Trie (`Trie`) | Linear Scan (`LinearScan`) |
@@ -20,7 +22,7 @@ SearchSmart/
 │   ├── app/            # FastAPI entrypoint (main.py) and Pydantic schemas
 │   ├── core/           # Trie, LinearScan, catalog helpers, and dataset loader
 │   ├── routes/         # /health, /stats, /categories, /products, /suggest, /compare, /benchmark
-│   ├── tests/          # Core algorithm and API tests (56 tests)
+│   ├── tests/          # Core algorithm and API tests (58 tests)
 │   ├── requirements.txt
 │   └── requirements-dev.txt
 ├── benchmark/          # Scaling benchmark runner and generated CSV/PNG/summary outputs
@@ -31,6 +33,10 @@ SearchSmart/
 └── pytest.ini
 ```
 
+## Architecture
+
+![SearchSmart Architecture Block Diagram](docs/architecture.png)
+
 ## Screenshots
 
 ### E-Commerce Storefront & Category Browsing
@@ -38,6 +44,9 @@ SearchSmart/
 
 ### Live Autocomplete & Prefix Highlighting
 ![Live Autocomplete](docs/screenshots/autocomplete.png)
+
+### Dictionary-Size Slider (Live Trie vs. Linear Scan)
+![Dictionary-Size Slider](docs/screenshots/benchmarks-slider.png)
 
 ### Scaling Curve & Live Server Benchmark
 ![Scaling Benchmark](docs/screenshots/benchmarks-scaling.png)
@@ -151,6 +160,7 @@ Outputs are saved to `benchmark/results/results.csv`, `summary.md`, `chart.png`,
 | `GET` | `/compare` | Side-by-side Trie vs. Linear Scan results, timings, `fuzzyUsed`, and parity check |
 | `GET` | `/benchmark/scaling` | Precomputed scaling points (`?scenario=alpha\|freq\|fuzzy`) from `results.csv` |
 | `GET` | `/benchmark/live` | Live server latency and nodes-visited comparison (`?scenario=alpha\|freq\|fuzzy`) |
+| `GET` | `/benchmark/size` | Live Trie vs. Linear Scan timing on a random `n`-word subset (`?n=5000&prefix=s&scenario=alpha`) |
 
 ---
 
